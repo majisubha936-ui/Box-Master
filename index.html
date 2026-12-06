@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Box Master - Classic Push-Box Puzzle</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0b0f19;--fg:#fff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+    @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b0f19;--fg:#fff}}
+    :root[data-theme="dark"]{--bg:#0b0f19;--fg:#fff}
+    html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body { background-color: var(--bg); color: var(--fg); font-family: 'Share Tech Mono', ui-monospace, monospace; margin: 0; padding: 0; overflow: hidden; height: 100%; }
+    .pixel-font { font-family: 'Press Start 2P', ui-monospace, monospace; }
+    .arcade-btn { background: linear-gradient(180deg, #334155 0%, #1e293b 50%, #0f172a 100%); box-shadow: inset 0 2px 3px rgba(255,255,255,0.25), 0 5px 0 #020617, 0 8px 12px rgba(0,0,0,0.6); transition: all 0.06s ease; }
+    .arcade-btn:active { transform: translateY(4px); box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 1px 0 #020617, 0 3px 6px rgba(0,0,0,0.7); }
+    .action-btn-red { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); box-shadow: inset 0 2px 3px rgba(255,255,255,0.3), 0 4px 0 #7f1d1d, 0 6px 10px rgba(0,0,0,0.5); }
+    .action-btn-red:active { transform: translateY(3px); box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 1px 0 #7f1d1d; }
+    .action-btn-blue { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); box-shadow: inset 0 2px 3px rgba(255,255,255,0.3), 0 4px 0 #075985, 0 6px 10px rgba(0,0,0,0.5); }
+    .action-btn-blue:active { transform: translateY(3px); box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 1px 0 #075985; }
+    .action-btn-amber { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); box-shadow: inset 0 2px 3px rgba(255,255,255,0.3), 0 4px 0 #78350f, 0 6px 10px rgba(0,0,0,0.5); }
+    .action-btn-amber:active { transform: translateY(3px); box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 1px 0 #78350f; }
+    .crt-screen-overlay { position: relative; }
+    .crt-screen-overlay::after { display:none; content: " "; position: absolute; top: 0; left: 0; bottom: 0; right: 0; background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.12) 50%); background-size: 100% 4px; z-index: 5; pointer-events: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="flex items-center justify-center h-full p-0 sm:p-2">
+
+  <div class="relative w-full max-w-[430px] h-full max-h-[880px] bg-slate-950 text-white flex flex-col justify-between border-0 sm:border-4 border-slate-800 sm:rounded-[36px] shadow-2xl overflow-hidden">
+
+    <!-- TOP 50%: GAME SCREEN & HUD -->
+    <div class="h-1/2 w-full p-2 flex flex-col justify-between bg-slate-950 border-b-4 border-slate-800 relative">
+      <div class="flex items-center justify-between px-2 pt-0.5 pb-1">
+        <div class="text-[11px] tracking-wider font-black text-amber-400 pixel-font flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 bg-amber-400 rounded-sm"></span>
+          BOX MASTER
+        </div>
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded-full">
+          <span class="text-[9px] text-gray-400 font-bold mr-0.5">HERO:</span>
+          <button id="avatar-ghost" class="avatar-option text-sm px-1 rounded hover:bg-slate-700 active:scale-95 transition bg-slate-700 ring-1 ring-amber-400" title="Ghost">👻</button>
+          <button id="avatar-goblin" class="avatar-option text-sm px-1 rounded hover:bg-slate-700 active:scale-95 transition" title="Goblin">👺</button>
+          <button id="avatar-devil" class="avatar-option text-sm px-1 rounded hover:bg-slate-700 active:scale-95 transition" title="Devil">😈</button>
+        </div>
+        <div class="text-[11px] font-bold text-gray-300 flex items-center gap-2"><span id="sound-indicator">🔊</span></div>
+      </div>
+
+      <div class="relative flex-1 w-full bg-slate-900 rounded-xl p-1.5 shadow-inner border-2 border-slate-700 flex flex-col overflow-hidden crt-screen-overlay">
+        <div class="flex justify-between items-center px-2 py-1 text-xs font-bold text-white uppercase rounded-t tracking-wider bg-black/60 z-10">
+          <div class="flex items-center gap-1.5">
+            <span class="text-amber-400">LVL:</span>
+            <span id="level-display" class="font-extrabold text-amber-300">1</span>
+            <span id="level-name" class="text-[10px] text-gray-300 ml-1">First Push</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div><span class="text-sky-400">STEPS:</span> <span id="steps-display">0</span></div>
+            <div><span class="text-emerald-400">BOXES:</span> <span id="box-status">0/1</span></div>
+          </div>
+        </div>
+
+        <div class="relative flex-1 w-full h-full min-h-0 flex items-center justify-center overflow-hidden">
+          <canvas id="gameCanvas" class="block w-full h-full rounded shadow-md"></canvas>
+          <div id="overlay-screen" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-3 text-center z-20 hidden">
+            <div id="overlay-icon" class="text-4xl mb-1">📦</div>
+            <h2 id="overlay-title" class="pixel-font text-base sm:text-lg font-bold text-amber-400 mb-1 leading-tight tracking-wider">LEVEL CLEAR!</h2>
+            <div id="overlay-desc" class="text-xs sm:text-sm text-gray-200 mb-3 max-w-[280px]">All boxes placed successfully!</div>
+            <div class="flex gap-2">
+              <button id="overlay-action-btn" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs sm:text-sm shadow-md active:scale-95 transition">NEXT LEVEL</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center px-2 py-0.5 text-[10px] bg-black/60 text-gray-300 z-10 border-t border-gray-800">
+          <span id="mission-hint">Push all boxes onto the marked targets!</span>
+          <span class="text-cyan-400">CLASSIC SOKOBAN</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM 50%: CONTROLLER -->
+    <div class="h-1/2 w-full p-2.5 flex flex-col justify-between bg-gradient-to-b from-slate-900 to-slate-950 relative">
+      <div class="flex justify-between items-start px-2 pt-1">
+        <div class="flex flex-col gap-1.5 w-24">
+          <button id="btn-undo" class="action-btn-blue py-1.5 px-2 text-[11px] font-bold rounded-lg flex items-center justify-center gap-1 text-white active:scale-95 transition"><span>↩</span> UNDO</button>
+          <button id="btn-reset" class="action-btn-red py-1.5 px-2 text-[11px] font-bold rounded-lg flex items-center justify-center gap-1 text-white active:scale-95 transition"><span>🔄</span> RESET</button>
+        </div>
+        <div class="text-center pt-1">
+          <div class="text-[10px] text-gray-400 font-bold tracking-widest uppercase">CONTROLLER</div>
+          <div class="text-[9px] text-cyan-400 mt-0.5">SOKOBAN D-PAD</div>
+        </div>
+        <div class="flex flex-col gap-1.5 w-24">
+          <button id="btn-sound-toggle" class="arcade-btn py-1.5 px-2 text-[11px] font-bold rounded-lg flex items-center justify-center gap-1 text-cyan-300 border border-slate-700 active:scale-95 transition"><span id="snd-ico">🔊</span> AUDIO</button>
+          <button id="btn-cheat" title="Level Select" class="action-btn-amber py-1.5 px-2 text-[11px] font-bold rounded-lg flex items-center justify-center gap-1 text-white active:scale-95 transition"><span>⚡</span> CHEAT</button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 flex items-center justify-center my-0.5">
+        <div class="relative w-[215px] h-[215px] max-h-full grid grid-cols-3 grid-rows-3 gap-2">
+          <div></div>
+          <button id="btn-up" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Up">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+          </button>
+          <div></div>
+          <button id="btn-left" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Left">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-center" class="arcade-btn flex flex-col items-center justify-center rounded-full text-gray-400 font-bold border border-slate-700 pointer-events-none opacity-60"><span class="text-[10px] tracking-widest">PUSH</span></button>
+          <button id="btn-right" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Right">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <div></div>
+          <button id="btn-down" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Down">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div></div>
+        </div>
+      </div>
+
+      <div class="flex justify-center items-center pb-1"><span class="text-[10px] text-gray-500">Keyboard: Arrow Keys / WASD • Undo: Z</span></div>
+    </div>
+
+    <!-- WELCOME POPUP -->
+    <div id="welcome-modal" class="absolute inset-0 bg-black/90 flex items-center justify-center p-3 z-50">
+      <div class="w-full max-w-sm max-h-full overflow-y-auto bg-slate-900 border-2 border-amber-500 rounded-2xl p-4 shadow-2xl">
+        <div class="text-center mb-3">
+          <div class="text-3xl mb-1">📦</div>
+          <h2 class="pixel-font text-sm text-amber-400 font-bold tracking-wider leading-relaxed">WELCOME TO BOX MASTER</h2>
+        </div>
+        <div class="text-[11px] text-cyan-400 font-bold tracking-widest uppercase mb-2 text-center">Choose your hero</div>
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <button class="wm-opt flex flex-col items-center gap-1 py-2 rounded-xl bg-slate-800 border-2 border-amber-400 active:scale-95 transition" data-e="👻"><span class="text-3xl">👻</span><span class="text-[10px] text-gray-200 font-bold">GHOST</span></button>
+          <button class="wm-opt flex flex-col items-center gap-1 py-2 rounded-xl bg-slate-800 border-2 border-slate-600 active:scale-95 transition" data-e="👺"><span class="text-3xl">👺</span><span class="text-[10px] text-gray-200 font-bold">GOBLIN</span></button>
+          <button class="wm-opt flex flex-col items-center gap-1 py-2 rounded-xl bg-slate-800 border-2 border-slate-600 active:scale-95 transition" data-e="😈"><span class="text-3xl">😈</span><span class="text-[10px] text-gray-200 font-bold">DEVIL</span></button>
+        </div>
+        <div class="text-[11px] text-cyan-400 font-bold tracking-widest uppercase mb-2 text-center">How to play</div>
+        <ul class="text-xs text-gray-200 space-y-1.5 mb-4 list-disc pl-4 leading-snug">
+          <li>Move your hero with the D-Pad, Arrow Keys / WASD, or by swiping on the screen.</li>
+          <li>Push every box onto a glowing target diamond. A box turns green when it is in place.</li>
+          <li>You can only push, never pull, and only one box at a time. Boxes cannot pass through walls or other boxes.</li>
+          <li>Careful with corners! A box stuck in a corner cannot move again. Use UNDO (Z) or RESET (R) to fix mistakes.</li>
+          <li>Clear all 10 levels with as few steps as you can. Each level is a little harder than the last.</li>
+        </ul>
+        <button id="wm-start" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-sm shadow-md active:scale-95 transition pixel-font">START GAME</button>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT MODAL (CHEAT) -->
+    <div id="cheat-modal" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-40 hidden">
+      <div class="w-full max-w-xs bg-slate-900 border-2 border-amber-500 rounded-2xl p-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
+          <div class="pixel-font text-xs text-amber-400 font-bold flex items-center gap-1.5"><span>⚡</span> LEVEL SELECT CHEAT</div>
+          <button id="btn-close-cheat" class="text-gray-400 hover:text-white font-black text-sm px-2 py-0.5">✕</button>
+        </div>
+        <p class="text-xs text-gray-300 mb-3 text-center">Select any stage to play instantly:</p>
+        <div class="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1" id="cheat-level-list"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* 1. RETRO AUDIO */
+class RetroAudio {
+  constructor(){this.ctx=null;this.muted=false}
+  init(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)this.ctx=new A()}if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume()}
+  playTone(freq,type='square',dur=0.08,vol=0.15){
+    if(this.muted)return;this.init();if(!this.ctx)return;
+    try{const o=this.ctx.createOscillator(),g=this.ctx.createGain(),t=this.ctx.currentTime;
+      o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(g);g.connect(this.ctx.destination);o.start();o.stop(t+dur)}catch(e){}
+  }
+  noise(dur=0.12,freq=900,vol=0.18){
+    if(this.muted)return;this.init();if(!this.ctx)return;
+    try{const c=this.ctx,t=c.currentTime;
+      if(!this.nbuf){this.nbuf=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=this.nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+      const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+      s.buffer=this.nbuf;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*0.5,t+dur);
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      s.connect(f);f.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur)}catch(e){}
+  }
+  glide(f1,f2,type,dur,vol){
+    if(this.muted)return;this.init();if(!this.ctx)return;
+    try{const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+      o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur)}catch(e){}
+  }
+  heroSound(){
+    const h=this.hero||'👻';
+    if(h==='👻'){this.glide(420,640,'sine',0.14,0.12);this.glide(840,1100,'sine',0.1,0.04)}
+    else if(h==='👺'){this.glide(620,980,'square',0.07,0.08);setTimeout(()=>this.glide(980,760,'square',0.06,0.06),55)}
+    else{this.glide(130,70,'sawtooth',0.14,0.16);this.noise(0.08,500,0.06)}
+  }
+  stepSound(){this.heroSound()}
+  pushSound(){this.heroSound();this.noise(0.18,700,0.22);this.glide(110,70,'triangle',0.16,0.18)}
+  bumpSound(){const n=Date.now();if(n-(this.lb||0)<160)return;this.lb=n;this.glide(110,55,'triangle',0.1,0.18)}
+  goalSound(){this.noise(0.12,800,0.16);this.playTone(587.33,'triangle',0.08,0.2);setTimeout(()=>this.playTone(880,'triangle',0.12,0.2),60);setTimeout(()=>this.playTone(1174.66,'triangle',0.14,0.16),120)}
+  undoSound(){this.playTone(330,'square',0.05,0.12)}
+  levelClearSound(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>this.playTone(f,'square',0.14,0.2),i*80))}
+  victorySound(){[440,554,659,880,1108,1318,1760].forEach((f,i)=>setTimeout(()=>this.playTone(f,'triangle',0.2,0.25),i*110))}
+}
+const audio=new RetroAudio();
+
+/* 2. LEVELS  # wall, space floor, @ player, $ box, . target, * box on target, + player on target */
+const LEVELS=[
+ {name:"First Delivery",theme:{bg:"#1e293b",wall:"#475569",floor:"#0f172a",target:"#38bdf8",box:"#f59e0b",boxOnTarget:"#10b981"},map:["#######", "##  # #", "#   #@#", "# #   #", "#   $.#", "# #   #", "#######"]},
+ {name:"The L-Corner",theme:{bg:"#14532d",wall:"#166534",floor:"#052e16",target:"#a3e635",box:"#f97316",boxOnTarget:"#22c55e"},map:["#######", "#   #@#", "# $   #", "#  #  #", "## #  #", "# . # #", "#######"]},
+ {name:"Twin Stash",theme:{bg:"#3b0764",wall:"#6b21a8",floor:"#2e1065",target:"#c084fc",box:"#fbbf24",boxOnTarget:"#34d399"},map:["#######", "#   # #", "#$ @  #", "#.$   #", "#   # #", "#.    #", "#######"]},
+ {name:"Storage Hall",theme:{bg:"#451a03",wall:"#78350f",floor:"#271202",target:"#fb923c",box:"#eab308",boxOnTarget:"#10b981"},map:["#######", "#    ##", "# $   #", "#$ @# #", "#.  .##", "#     #", "#######"]},
+ {name:"The Crossway",theme:{bg:"#1e1b4b",wall:"#3730a3",floor:"#0f0e2b",target:"#818cf8",box:"#f59e0b",boxOnTarget:"#10b981"},map:["#######", "#. . ##", "#  @# #", "# #$  #", "#$   ##", "#    ##", "#######"]},
+ {name:"Wide Depot",theme:{bg:"#042f2e",wall:"#115e59",floor:"#021c1b",target:"#2dd4bf",box:"#f97316",boxOnTarget:"#22c55e"},map:["######", "#.$..#", "#  $ #", "#@$ ##", "##  ##", "##   #", "######"]},
+ {name:"Corridor Sorter",theme:{bg:"#4c0519",wall:"#9f1239",floor:"#25020c",target:"#f43f5e",box:"#facc15",boxOnTarget:"#10b981"},map:["#######", "#. $@ #", "####$$#", "#  # .#", "#    .#", "#   # #", "#######"]},
+ {name:"Chamber Vault",theme:{bg:"#312e81",wall:"#4338ca",floor:"#1e1b4b",target:"#a5b4fc",box:"#f59e0b",boxOnTarget:"#34d399"},map:["########", "###   ##", "#@  .  #", "# $ $  #", "# #$  .#", "#    . #", "########"]},
+ {name:"Inner Circle",theme:{bg:"#18181b",wall:"#3f3f46",floor:"#09090b",target:"#f472b6",box:"#38bdf8",boxOnTarget:"#22c55e"},map:["#######", "#  @###", "#  .  #", "##$$$ #", "##. . #", "#  $. #", "#######"]},
+ {name:"Citadel Solved",theme:{bg:"#000000",wall:"#dc2626",floor:"#18181b",target:"#facc15",box:"#06b6d4",boxOnTarget:"#10b981"},map:["#######", "#.# @.#", "#$$$  #", "#  $ .#", "#    .#", "#######"]}
+];
+
+/* 3. STATE */
+const $=id=>document.getElementById(id);
+const canvas=$('gameCanvas'),ctx=canvas.getContext('2d');
+let started=false,avatar='👻',li=0,gw=0,gh=0,walls=[],inside=[],targets=[],boxes=[],pl={x:0,y:0},steps=0,hist=[],done=false,tot=0,onNext=null;
+
+function load(i){
+  li=i;const L=LEVELS[i];gh=L.map.length;gw=Math.max(...L.map.map(r=>r.length));
+  const mk=()=>Array.from({length:gh},()=>Array(gw).fill(false));
+  walls=mk();inside=mk();targets=mk();boxes=mk();tot=0;
+  L.map.forEach((row,y)=>{row=row.padEnd(gw,' ');for(let x=0;x<gw;x++){const c=row[x];
+    if(c==='#')walls[y][x]=true;if('.+*'.includes(c))targets[y][x]=true;
+    if('$*'.includes(c)){boxes[y][x]=true;tot++}if('@+'.includes(c))pl={x,y}}});
+  const q=[[pl.x,pl.y]];inside[pl.y][pl.x]=true;
+  while(q.length){const [cx,cy]=q.pop();for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;
+    if(nx>=0&&ny>=0&&nx<gw&&ny<gh&&!walls[ny][nx]&&!inside[ny][nx]){inside[ny][nx]=true;q.push([nx,ny])}}}
+  audio.hero=avatar;steps=0;hist=[];done=false;$('overlay-screen').classList.add('hidden');hud();resize();
+}
+function placed(){let n=0;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(boxes[y][x]&&targets[y][x])n++;return n}
+function hud(){
+  $('level-display').textContent=li+1;$('level-name').textContent=LEVELS[li].name;
+  $('steps-display').textContent=steps;$('box-status').textContent=placed()+'/'+tot;
+}
+const free=(x,y)=>x>=0&&y>=0&&x<gw&&y<gh&&!walls[y][x]&&!boxes[y][x];
+
+function move(dx,dy){
+  if(!started)return;
+  if(done)return;
+  const nx=pl.x+dx,ny=pl.y+dy;
+  if(nx<0||ny<0||nx>=gw||ny>=gh||walls[ny][nx]){audio.bumpSound();return}
+  let pushed=false,bx=0,by=0;
+  if(boxes[ny][nx]){bx=nx+dx;by=ny+dy;if(!free(bx,by)){audio.bumpSound();return}pushed=true}
+  hist.push({x:pl.x,y:pl.y,boxes:boxes.map(r=>r.slice()),steps});
+  if(pushed){boxes[ny][nx]=false;boxes[by][bx]=true}
+  pl={x:nx,y:ny};steps++;
+  if(pushed){audio.pushSound();if(targets[by][bx])setTimeout(()=>audio.goalSound(),90)}else audio.stepSound();
+  hud();draw();
+  if(placed()===tot)win();
+}
+function undo(){if(!hist.length||done)return;const h=hist.pop();pl={x:h.x,y:h.y};boxes=h.boxes;steps=h.steps;audio.undoSound();hud();draw()}
+function reset(){audio.undoSound();load(li)}
+function win(){
+  done=true;const last=li===LEVELS.length-1;
+  last?audio.victorySound():audio.levelClearSound();
+  setTimeout(()=>{
+    $('overlay-icon').textContent=last?'🏆':'📦';
+    $('overlay-title').textContent=last?'YOU WIN!':'LEVEL CLEAR!';
+    $('overlay-desc').textContent=last?'All 10 stages solved! You are the Box Master!':'Solved in '+steps+' steps!';
+    $('overlay-action-btn').textContent=last?'PLAY AGAIN':'NEXT LEVEL';
+    onNext=()=>load(last?0:li+1);
+    $('overlay-screen').classList.remove('hidden');
+  },350);
+}
+$('overlay-action-btn').addEventListener('click',()=>{if(onNext)onNext()});
+
+/* 4. RENDER */
+function resize(){
+  const r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,4);
+  if(!r.width||!r.height)return;
+  canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);
+  ctx.setTransform(canvas.width/r.width,0,0,canvas.height/r.height,0,0);draw();
+}
+function draw(){
+  const r=canvas.getBoundingClientRect(),W=r.width,H=r.height,T=LEVELS[li].theme;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=T.bg;ctx.fillRect(0,0,W,H);
+  const s=Math.floor(Math.min((W-8)/gw,(H-8)/gh));if(s<4)return;
+  const ox=Math.floor((W-s*gw)/2),oy=Math.floor((H-s*gh)/2);
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    const px=ox+x*s,py=oy+y*s;
+    if(walls[y][x]){
+      ctx.fillStyle=T.wall;ctx.fillRect(px,py,s,s);
+      ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(px,py,s,Math.max(2,s*.1));
+      ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(px,py+s-Math.max(2,s*.1),s,Math.max(2,s*.1));
+      ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.strokeRect(px+.5,py+.5,s-1,s-1);
+    }else if(inside[y][x]){
+      ctx.fillStyle=T.floor;ctx.fillRect(px,py,s,s);
+      ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.strokeRect(px+.5,py+.5,s-1,s-1);
+      if(targets[y][x]){
+        const cx=px+s/2,cy=py+s/2,k=s*.26;
+        ctx.save();ctx.shadowColor=T.target;ctx.shadowBlur=s*.3;ctx.fillStyle=T.target;
+        ctx.beginPath();ctx.moveTo(cx,cy-k);ctx.lineTo(cx+k,cy);ctx.lineTo(cx,cy+k);ctx.lineTo(cx-k,cy);ctx.closePath();ctx.fill();ctx.restore();
+      }
+    }
+    if(boxes[y][x]){
+      const m=s*.1,on=targets[y][x];
+      ctx.fillStyle=on?T.boxOnTarget:T.box;ctx.beginPath();ctx.roundRect(px+m,py+m,s-2*m,s-2*m,s*.12);ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.4)';ctx.lineWidth=Math.max(1.5,s*.06);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px+m*2,py+m*2);ctx.lineTo(px+s-m*2,py+s-m*2);ctx.moveTo(px+s-m*2,py+m*2);ctx.lineTo(px+m*2,py+s-m*2);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(px+m*1.3,py+m*1.3,s-m*2.6,Math.max(2,s*.07));
+    }
+  }
+  ctx.font=Math.floor(s*.72)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(avatar,Math.round(ox+pl.x*s+s/2),Math.round(oy+pl.y*s+s/2+s*.04));
+}
+
+/* 5. CONTROLS */
+function bindHold(id,dx,dy){
+  const b=$(id);let t1,t2;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();move(dx,dy);stop();t1=setTimeout(()=>{t2=setInterval(()=>move(dx,dy),130)},320)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+}
+bindHold('btn-up',0,-1);bindHold('btn-down',0,1);bindHold('btn-left',-1,0);bindHold('btn-right',1,0);
+$('btn-undo').addEventListener('click',undo);
+$('btn-reset').addEventListener('click',reset);
+function setSound(){const m=audio.muted;$('sound-indicator').textContent=m?'🔇':'🔊';$('snd-ico').textContent=m?'🔇':'🔊'}
+$('btn-sound-toggle').addEventListener('click',()=>{audio.muted=!audio.muted;if(!audio.muted)audio.init();setSound()});
+const cm=$('cheat-modal');
+$('btn-cheat').addEventListener('click',()=>cm.classList.remove('hidden'));
+$('btn-close-cheat').addEventListener('click',()=>cm.classList.add('hidden'));
+$('cheat-level-list').innerHTML='';
+LEVELS.forEach((L,i)=>{const b=document.createElement('button');
+  b.className='px-2 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs text-left text-white active:scale-95 transition';
+  b.innerHTML='<span class="text-amber-400 font-bold">'+(i+1)+'.</span> '+L.name;
+  b.addEventListener('click',()=>{cm.classList.add('hidden');load(i)});$('cheat-level-list').appendChild(b)});
+const AV={'👻':'avatar-ghost','👺':'avatar-goblin','😈':'avatar-devil'};
+Object.entries(AV).forEach(([e,id])=>$(id).addEventListener('click',()=>{
+  avatar=e;audio.hero=e;audio.heroSound();document.querySelectorAll('.avatar-option').forEach(b=>b.classList.remove('bg-slate-700','ring-1','ring-amber-400'));
+  $(id).classList.add('bg-slate-700','ring-1','ring-amber-400');draw()}));
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(),m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];
+  if(m){e.preventDefault();move(m[0],m[1])}else if(k==='z'){undo()}else if(k==='r'){reset()}
+});
+let sw=null;
+canvas.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  Math.abs(dx)>Math.abs(dy)?move(dx>0?1:-1,0):move(0,dy>0?1:-1)});
+window.addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+const wm=$('welcome-modal');
+document.querySelectorAll('.wm-opt').forEach(b=>b.addEventListener('click',()=>{
+  $(AV[b.dataset.e]).click();
+  document.querySelectorAll('.wm-opt').forEach(o=>{o.classList.toggle('border-amber-400',o===b);o.classList.toggle('border-slate-600',o!==b)});
+}));
+$('wm-start').addEventListener('click',()=>{started=true;wm.classList.add('hidden');audio.init();audio.heroSound()});
+load(0);
+</script>
+</body>
+</html>
